@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Motifleme Tekniği</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: #0b1120;
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header.active { display: flex; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .screen { display: none; flex: 1; padding: 20px 16px; max-width: 720px; width: 100%; margin: 0 auto; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* 1. Ana Ekran: Yuvarlak Düğme */
+    #homeScreen {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .main-circle {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 4px solid var(--accent);
+      background: radial-gradient(circle at 30% 30%, #0284c7, #0f172a);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .main-circle:active { transform: scale(0.95); }
+
+    /* 2. 12 Konu Izgarası */
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 560px) {
+      .grid-12 { grid-template-columns: repeat(3, 1fr); }
+    }
+    .topic-btn {
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 18px 12px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .topic-btn:hover, .topic-btn:focus {
+      background: var(--card-hover);
+      border-color: var(--accent);
+      outline: none;
+    }
+    .topic-num { font-size: 12px; color: var(--accent); font-weight: 700; }
+
+    /* 3. Konu Detay Ekranı */
+    .field { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 13px; color: var(--muted); }
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid #334155;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .btn-primary {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .media-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .preview-img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #0b1120;
+      border: 1px solid #334155;
+      display: none;
+    }
+    audio { width: 100%; margin-top: 4px; display: none; }
+    .status { font-size: 13px; color: #4ade80; min-height: 18px; }
+  </style>
+</head>
+<body>
+
+  <header id="appHeader">
+    <button class="btn-ghost" id="backBtn">← Geri</button>
+    <strong id="headerTitle">Konular</strong>
+    <span style="width:60px;"></span>
+  </header>
+
+  <!-- Ana Ekran -->
+  <section id="homeScreen" class="screen active">
+    <button class="main-circle" id="startBtn">Motifleme<br/>Tekniği</button>
+  </section>
+
+  <!-- 12 Konu Ekranı -->
+  <section id="menuScreen" class="screen">
+    <div class="grid-12" id="topicsGrid"></div>
+  </section>
+
+  <!-- Konu İçerik Ekranı -->
+  <section id="detailScreen" class="screen">
+    <div class="field">
+      <label for="topicTitleInput">Düğme / Konu Adı</label>
+      <input type="text" id="topicTitleInput" placeholder="Örn: 1. Motif" />
+    </div>
+
+    <div class="field">
+      <label for="topicNoteInput">Konu Metni / Hikâye</label>
+      <textarea id="topicNoteInput" placeholder="Bu motifle ilgili notlarını yaz..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Resim Ekle</label>
+      <div class="media-row">
+        <input type="file" id="imageInput" accept="image/*" />
+        <button class="btn-danger" id="clearImageBtn" style="display:none;">Resmi Sil</button>
+      </div>
+      <img id="imagePreview" class="preview-img" alt="Konu görseli" />
+    </div>
+
+    <div class="field">
+      <label>Ses Ekle (Dosya Yükle veya Kaydet)</label>
+      <div class="media-row">
+        <input type="file" id="audioInput" accept="audio/*" />
+        <button class="btn-ghost" id="recordBtn">● Kayıt Başlat</button>
+        <button class="btn-danger" id="clearAudioBtn" style="display:none;">Sesi Sil</button>
+      </div>
+      <audio id="audioPreview" controls></audio>
+    </div>
+
+    <div class="media-row" style="margin-top:8px;">
+      <button class="btn-primary" id="saveBtn">Kaydet</button>
+      <span class="status" id="saveStatus"></span>
+    </div>
+  </section>
+
+  <script>
+    const DB_NAME = "MotiflemeDB";
+    const STORE = "topics";
+    let db = null;
+    let currentTopicId = null;
+    let currentImageData = null;
+    let currentAudioData = null;
+    let topicsCache = [];
+    let audioPlayer = new Audio();
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function openDB() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE)) {
+            d.createObjectStore(STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function getAllTopics() {
+      return new Promise((resolve) => {
+        if (!db) return resolve(defaultTopics());
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => {
+          const list = req.result || [];
+          if (list.length === 12) {
+            list.sort((a, b) => a.id - b.id);
+            resolve(list);
+          } else {
+            resolve(defaultTopics());
+          }
+        };
+        req.onerror = () => resolve(defaultTopics());
+      });
+    }
+
+    function defaultTopics() {
+      return Array.from({ length: 12 }, (_, i) => ({
+        id: i + 1,
+        title: `Konu ${i + 1}`,
+        note: "",
+        image: null,
+        audio: null
+      }));
+    }
+
+    function saveTopicToDB(topic) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).put(topic);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+
+    function showScreen(id, title = "") {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      const header = document.getElementById("appHeader");
+      if (id === "homeScreen") {
+        header.classList.remove("active");
+      } else {
+        header.classList.add("active");
+        document.getElementById("headerTitle").textContent = title;
+      }
+    }
+
+    function playTopicSound(topic) {
+      audioPlayer.pause();
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      if (topic.audio) {
+        audioPlayer.src = topic.audio;
+        audioPlayer.play().catch(() => {});
+      } else if ("speechSynthesis" in window) {
+        const u = new SpeechSynthesisUtterance(topic.title);
+        u.lang = "tr-TR";
+        speechSynthesis.speak(u);
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("topicsGrid");
+      grid.innerHTML = "";
+      topicsCache.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.className = "topic-btn";
+        btn.innerHTML = `<span class="topic-num">${t.id}</span><span>${t.title}</span>`;
+        btn.addEventListener("pointerenter", () => playTopicSound(t));
+        btn.addEventListener("click", () => {
+          playTopicSound(t);
+          openDetail(t.id);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function openDetail(id) {
+      const t = topicsCache.find((x) => x.id === id);
+      if (!t) return;
+      currentTopicId = id;
+      currentImageData = t.image || null;
+      currentAudioData = t.audio || null;
+
+      document.getElementById("topicTitleInput").value = t.title;
+      document.getElementById("topicNoteInput").value = t.note || "";
+      document.getElementById("saveStatus").textContent = "";
+
+      const imgEl = document.getElementById("imagePreview");
+      const clearImg = document.getElementById("clearImageBtn");
+      if (currentImageData) {
+        imgEl.src = currentImageData;
+        imgEl.style.display = "block";
+        clearImg.style.display = "inline-block";
+      } else {
+        imgEl.style.display = "none";
+        clearImg.style.display = "none";
+      }
+
+      const audEl = document.getElementById("audioPreview");
+      const clearAud = document.getElementById("clearAudioBtn");
+      if (currentAudioData) {
+        audEl.src = currentAudioData;
+        audEl.style.display = "block";
+        clearAud.style.display = "inline-block";
+      } else {
+        audEl.style.display = "none";
+        clearAud.style.display = "none";
+      }
+
+      showScreen("detailScreen", t.title);
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      renderGrid();
+      showScreen("menuScreen", "12 Konu");
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      if (document.getElementById("detailScreen").classList.contains("active")) {
+        renderGrid();
+        showScreen("menuScreen", "12 Konu");
+      } else {
+        showScreen("homeScreen");
+      }
+    });
+
+    document.getElementById("imageInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        currentImageData = reader.result;
+        const imgEl = document.getElementById("imagePreview");
+        imgEl.src = currentImageData;
+        imgEl.style.display = "block";
+        document.getElementById("clearImageBtn").style.display = "inline-block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("clearImageBtn").addEventListener("click", () => {
+      currentImageData = null;
+      document.getElementById("imageInput").value = "";
+      document.getElementById("imagePreview").style.display = "none";
+      document.getElementById("clearImageBtn").style.display = "none";
+    });
+
+    document.getElementById("audioInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        currentAudioData = reader.result;
+        const audEl = document.getElementById("audioPreview");
+        audEl.src = currentAudioData;
+        audEl.style.display = "block";
+        document.getElementById("clearAudioBtn").style.display = "inline-block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("clearAudioBtn").addEventListener("click", () => {
+      currentAudioData = null;
+      document.getElementById("audioInput").value = "";
+      document.getElementById("audioPreview").style.display = "none";
+      document.getElementById("clearAudioBtn").style.display = "none";
+    });
+
+    document.getElementById("recordBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("recordBtn");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        btn.textContent = "● Kayıt Başlat";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => recordedChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: "audio/webm" });
+          const reader = new FileReader();
+          reader.onload = () => {
+            currentAudioData = reader.result;
+            const audEl = document.getElementById("audioPreview");
+            audEl.src = currentAudioData;
+            audEl.style.display = "block";
+            document.getElementById("clearAudioBtn").style.display = "inline-block";
+          };
+          reader.readAsDataURL(blob);
+          stream.getTracks().forEach((tr) => tr.stop());
+        };
+        mediaRecorder.start();
+        btn.textContent = "■ Kaydı Durdur";
+      } catch {
+        alert("Mikrofon izni verilmedi.");
+      }
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      const idx = topicsCache.findIndex((x) => x.id === currentTopicId);
+      if (idx === -1) return;
+      const updated = {
+        id: currentTopicId,
+        title: document.getElementById("topicTitleInput").value.trim() || `Konu ${currentTopicId}`,
+        note: document.getElementById("topicNoteInput").value,
+        image: currentImageData,
+        audio: currentAudioData
+      };
+      topicsCache[idx] = updated;
+      await saveTopicToDB(updated);
+      document.getElementById("headerTitle").textContent = updated.title;
+      document.getElementById("saveStatus").textContent = "Kaydedildi ✓";
+    });
+
+    (async () => {
+      await openDB();
+      topicsCache = await getAllTopics();
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
