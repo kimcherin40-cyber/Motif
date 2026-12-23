@@ -1,4 +1,4 @@
-const CACHE_NAME = "motif-v2";
+const CACHE_NAME = "motif-v3";
 const ASSETS = [
   "./",
   "./index.html",
